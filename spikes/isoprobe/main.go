@@ -249,8 +249,15 @@ func run(isoPath, out string) error {
 		var hits []string
 		sc := bufio.NewScanner(strings.NewReader(string(b)))
 		for sc.Scan() {
-			if want.MatchString(sc.Text() + " ") {
-				hits = append(hits, "`"+strings.Join(strings.Fields(sc.Text()), " ")+"`")
+			// 26.04 layer manifests are unified diffs against the layer below: "+pkg<TAB>version" adds,
+			// "-pkg<TAB>version" removes. Plain lines (24.04) and "+" lines count; "-" lines do not.
+			t := sc.Text()
+			if strings.HasPrefix(t, "-") || strings.HasPrefix(t, "@@") {
+				continue
+			}
+			t = strings.TrimPrefix(t, "+")
+			if want.MatchString(t + " ") {
+				hits = append(hits, "`"+strings.Join(strings.Fields(t), " ")+"`")
 			}
 		}
 		if len(hits) > 0 {

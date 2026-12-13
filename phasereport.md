@@ -54,3 +54,40 @@ Full detail lives in `docs/phases/phase-NN-*.md` and `docs/decisions.md`.
 - Fix WSL (E-001) and run `isobuilder-cli preflight` + `spikes/run-all.sh` for real.
 - Open the GUI once on screen.
 - Next: Phase 2, the recipe engine.
+
+## Phase 0 (merged Ubuntu remaster brief): research and feasibility, 2026-12-13
+
+Full doc: `docs/phases/phase-00-research.md`. The sections above are from the Vib brief and are superseded.
+
+**Errors**
+- E-001 is still open: WSL `Ubuntu-26.04` fails with `ERROR_SHARING_VIOLATION`, so no Linux-side step ran (spike,
+  xorriso reports, chroot, QEMU).
+- The S49 rtcqs link returns 404; launchpad git returns 403 (casper was read from the initrd instead).
+- `rewrite-install-sources.py` is untested (no PyYAML on Windows).
+- I overwrote `features.md` before copying it aside; restored from git.
+
+**What is built**
+- Decisions: wording W-001, A-001, SC1–SC14 with evidence, U1–U14, P-001, TS-001, G-001. Vib-era entries are kept and
+  marked.
+- `licences.md` rewritten; the Eggs blocker is closed.
+- `cubic-analysis.md` copied, section 8 closed.
+- isoprobe (Windows ISO, squashfs and initrd reader) with its findings.
+- Remaster spike scripts (not run).
+- `features.md` (16 prefixes) and the `development.md` skeleton.
+- CI check fixes.
+- Repo pushed to `github.com/SannyGrooves/Vib-based-distro-maker-wizard`.
+
+**What is incompatible**
+- Ubuntu enables its extensions via `modes/ubuntu.json`; overrides need `:ubuntu` groups.
+- The live layer shadows `gschemas.compiled` and `dpkg/status`.
+- RT limits are `@pipewire` only, and the installer adds no `audio` group.
+- No WhiteSur Shell theme for Shell 50.
+- Blur my Shell and Dash to Dock are not packaged in Ubuntu.
+- `install-sources.yaml` comes in a list form and a dict form.
+- Signed checksums are invalidated by a rebuild.
+
+**What needs to be done**
+- Clear E-001 (owner: reboot or elevated WslService restart), then run `spikes/run-all.sh` on 24.04 and record the
+  thresholds.
+- Verify the GPG signature of the ISO checksums (needs an OK to download `SHA256SUMS.gpg`).
+- Owner reply at Checkpoint 1 before Phase 1 starts.

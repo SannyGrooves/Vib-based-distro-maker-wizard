@@ -1,25 +1,30 @@
 #!/usr/bin/env bash
-# Phase 0 spike: read the effective theme defaults and extension metadata inside the built image.
-# Sources: S19 (metadata.json shell-version), S20 (GSettings defaults), decisions H6.
+# Phase 0 spike, step 5: read the theme defaults twice: from the extracted root (offline, memory backend) and from the
+# live session's serial readout written during 30-boot-test.sh. Adapted from spikes/retired/vib/40-theme-check.sh.
+# Sources: S19 (metadata.json shell-version), S20 + glib-compile-schemas man page, decisions U5, U6, U10.
 set -euo pipefail
-REPORT="${REPORT:-$PWD/spike-report.txt}"
-IMAGE="${IMAGE:-localhost/spike-desktop}"
+. "$(dirname "$0")/lib.sh"
+R="$WORK/root"
 
-podman run --rm -e GSETTINGS_BACKEND=memory "$IMAGE:latest" sh -c '
-  echo "== theme check =="
+log "== theme check (root, offline) =="
+sudo chroot "$R" /usr/bin/env -i PATH=/usr/sbin:/usr/bin GSETTINGS_BACKEND=memory sh -c '
   echo "gnome-shell: $(gnome-shell --version 2>/dev/null || echo missing)"
-  echo "gtk-theme: $(gsettings get org.gnome.desktop.interface gtk-theme)"
-  echo "enabled-extensions: $(gsettings get org.gnome.shell enabled-extensions)"
-  echo "user-theme name: $(gsettings get org.gnome.shell.extensions.user-theme name 2>&1)"
-  echo "theme dirs: $(ls -d /usr/share/themes/WhiteSur* 2>/dev/null | tr "\n" " ")"
-  echo "gtk4 skel: $(ls /etc/skel/.config/gtk-4.0 2>/dev/null | tr "\n" " ")"
-  for u in user-theme@gnome-shell-extensions.gcampax.github.com blur-my-shell@aunetx; do
-    f="/usr/share/gnome-shell/extensions/$u/metadata.json"
-    if [ -f "$f" ]; then
-      echo "$u shell-version: $(python3 -c "import json;print(json.load(open(\"$f\"))[\"shell-version\"])")"
-    else
-      echo "$u: metadata.json missing"
-    fi
+  for k in "org.gnome.desktop.interface gtk-theme" "org.gnome.desktop.interface icon-theme" \
+           "org.gnome.desktop.interface cursor-theme" "org.gnome.shell enabled-extensions" \
+           "org.gnome.shell.extensions.user-theme name"; do
+    echo "$k = $(gsettings get $k 2>&1)"
   done
-  echo "overrides: $(ls /usr/share/glib-2.0/schemas/*.gschema.override 2>/dev/null | tr "\n" " ")"
+  for u in user-theme@gnome-shell-extensions.gcampax.github.com blur-my-shell@aunetx ubuntu-dock@ubuntu.com; do
+    f="/usr/share/gnome-shell/extensions/$u/metadata.json"
+    if [ -f "$f" ]; then echo "$u shell-version: $(python3 -c "import json;print(json.load(open(\"$f\"))[\"shell-version\"])")"
+    else echo "$u: metadata.json missing"; fi
+  done
+  echo "overrides: $(ls /usr/share/glib-2.0/schemas/*.gschema.override | tr "\n" " ")"
 ' | tee -a "$REPORT"
+
+log "== theme check (live session, from serial) =="
+for fw in seabios ovmf; do
+  f="$WORK/serial-$fw.log"
+  if [ -s "$f" ] && grep -q "^THEME " "$f"; then grep "^THEME " "$f" | sed "s/^/$fw: /" | tee -a "$REPORT"
+  else log "$fw: not run or no readout (see the boot result)"; fi
+done
