@@ -76,7 +76,7 @@ Full doc: `docs/phases/phase-00-research.md`. The sections above are from the Vi
 - `features.md` (16 prefixes) and the `development.md` skeleton.
 - CI check fixes.
 - Repo committed locally with the remote `github.com/SannyGrooves/Vib-based-distro-maker-wizard`. *(Corrected
-  2026-12-15: the push did not complete; both attempts stopped at the GitHub sign-in, and the remote is still empty.)*
+  2026-12-15: my push did not complete; both attempts stopped at the GitHub sign-in. The owner pushed `main` later that day.)*
 
 **What is incompatible**
 - Ubuntu enables its extensions via `modes/ubuntu.json`; overrides need `:ubuntu` groups.
@@ -124,7 +124,6 @@ U9, U10, TS-002, E-003.
 
 **What needs to be done**
 - Rerun steps 20–40 on 24.04 when WSL is free and confirm Blur my Shell is ACTIVE (about 10 minutes).
-- Owner: complete the GitHub sign-in or run `git push -u origin main`.
 - The 26.04.1 spike, the unattended install run (U14) and the remaining U9 cases.
 - Then Phase 1 (merged): retire `internal/runner`, adapt preflight (60 GiB, privilege via `wsl -u root`), move the
   desktop app to `cmd/isobuilder/`, add the engine harness.

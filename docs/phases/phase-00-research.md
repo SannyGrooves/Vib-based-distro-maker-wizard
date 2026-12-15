@@ -45,9 +45,9 @@ Both stock ISOs in `daw-iso/isos/` (24.04.5.1 and 26.04.1 desktop amd64), the so
   end-to-end pipeline section.
 - CI checks: host-scope and hygiene skip `work/`; host-scope skips the owner's brief file. The fake tokens in tests are
   built at run time so GitHub push protection does not trip on them.
-- The project is in git with the remote `github.com/SannyGrooves/Vib-based-distro-maker-wizard` (public). **Not pushed
-  yet:** both pushes stopped at the GitHub sign-in (Git Credential Manager), which is the owner's to complete; the remote
-  is still empty. `build-old.zip` is excluded locally, not committed.
+- The project is in git with the remote `github.com/SannyGrooves/Vib-based-distro-maker-wizard` (public). My two push
+  attempts stopped at the GitHub sign-in (Git Credential Manager); the owner then pushed `main` (`21014e2`) on
+  2026-12-15. `build-old.zip` is excluded locally, not committed.
 - **Spike run on 24.04.5.1 in WSL2 (2026-12-15)**, as root through `wsl.exe -u root`, work dir on ext4
   (`/root/.cache/isobuilder/spike`). Every step ran and the rebuilt ISO booted under SeaBIOS and OVMF:
 
@@ -118,7 +118,6 @@ All of Appendix B7 still holds; Phase 0 added these:
 
 - **Blur my Shell fix not verified on a booted ISO.** Rerun `20`, `25`, `30`, `40` on 24.04 when WSL is free (about
   10 minutes) and check `State: ACTIVE`. Until then Blur on 24.04 counts as not working (rule 6).
-- **Push to GitHub**: the owner signs in to Git Credential Manager or runs `git push -u origin main`.
 - Spike on 26.04.1, the U14 unattended install run, an installed-system check (layers on disk, groups), and the U9
   cases that were not run (2 GiB, no KVM, 32-bit UEFI).
 - SeaBIOS boots of our ISO showed the overview with an empty installer window at the screenshot, while OVMF and the
