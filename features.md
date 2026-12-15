@@ -29,8 +29,8 @@ Status: `planned`, `built` (code exists, not yet verified on a booted ISO), `ada
 | HOST-03 | Linux native adapter | P1 | 1 | built |
 | HOST-04 | Adapter selection, never runs `wsl --install`, guidance instead | P1 | 1 | built |
 | HOST-05 | Preflight: reachability first, then work dir on ext4, xorriso, squashfs-tools, git, QEMU, KVM, disk 60 GiB, RAM 8 GiB, CPUs, network, sudo | P1 | 1 | adapt (drop Vib/engine checks, add sudo/privilege) |
-| HOST-06 | Privilege: least-privileged working option (U3), asked once with the reason | P1 | 1 | planned |
-| HOST-07 | Thresholds from spike measurements | P1 | 1 | not run (E-001) |
+| HOST-06 | Privilege: least-privileged working option (U3), asked once with the reason | P1 | 1 | planned (spike on 24.04, 2026-12-15: `wsl -u root` works) |
+| HOST-07 | Thresholds from spike measurements | P1 | 1 | planned (measured by the spike on 24.04, 2026-12-15: 21 GiB peak, 60 GiB kept) |
 
 ## PLN Build plan, project and recipe
 
@@ -48,35 +48,37 @@ Status: `planned`, `built` (code exists, not yet verified on a booted ISO), `ada
 | ID | Feature | Pri | Phase | Status |
 |---|---|---|---|---|
 | ISO-01 | Verify the source ISO against `SHA256SUMS` and its GPG signature | P1 | 2 | planned (checksums done by hand; signature not verified) |
-| ISO-02 | Analyze: release, suite, layers, Shell version, boot template (`00-analyze.sh`) | P1 | 2 | planned (spike written) |
-| ISO-03 | Extract without loop mounts, merge layers with whiteouts (`10-extract.sh`) | P1 | 2 | planned (spike written) |
-| ISO-04 | Plain chroot up/down with binds and `policy-rc.d` (`20-`, `59-`) | P1 | 2 | planned (spike written) |
-| ISO-05 | Live-layer step: recompile schemas, apply defaults (`65-live-layer.sh`, U6) | P1 | 2 | planned (spike written) |
-| ISO-06 | zstd squashfs, layer symlink, `.size` files (`80-squash.sh`) | P1 | 2 | planned (spike written) |
-| ISO-07 | `install-sources.yaml` rewrite in the form read: list or v2 dict, one merged source, no variations (SC10) | P1 | 2 | planned (spike written, untested) |
-| ISO-08 | `md5sum.txt` and `casper/SHA256SUMS` regenerated, `.gpg` dropped, user told the ISO is unsigned (SC10) | P1 | 2 | planned |
-| ISO-09 | ISO built with `xorriso -as mkisofs` from the source's boot report (`90-iso.sh`) | P1 | 2 | planned (spike written) |
+| ISO-02 | Analyze: release, suite, layers, Shell version, boot template (`00-analyze.sh`) | P1 | 2 | planned (spike passed on 24.04) |
+| ISO-03 | Extract without loop mounts, merge layers with whiteouts (`10-extract.sh`) | P1 | 2 | planned (spike passed on 24.04, 2:45) |
+| ISO-04 | Plain chroot up/down with binds and `policy-rc.d` (`20-`, `59-`) | P1 | 2 | planned (spike passed on 24.04; EXIT trap checked after a failure) |
+| ISO-05 | Live-layer step: recompile schemas, apply defaults (`65-live-layer.sh`, U6) | P1 | 2 | planned (spike: defaults reached the booted 24.04 live session) |
+| ISO-06 | zstd squashfs, layer symlink, `.size` files (`80-squash.sh`) | P1 | 2 | planned (spike passed on 24.04, about 2 min) |
+| ISO-07 | `install-sources.yaml` rewrite in the form read: list or v2 dict, one merged source, no variations (SC10) | P1 | 2 | planned (spike passed on the 24.04 list form; 26.04 dict form not run) |
+| ISO-08 | `md5sum.txt` and `casper/SHA256SUMS` regenerated, `.gpg` dropped, user told the ISO is unsigned (SC10) | P1 | 2 | planned (spike regenerated them on 24.04) |
+| ISO-09 | ISO built with `xorriso -as mkisofs` from the source's boot report (`90-iso.sh`) | P1 | 2 | planned (spike: booted under SeaBIOS and OVMF; needs `-r -iso-level 3`) |
 | ISO-10 | Manifests: `dpkg-query` per layer and component manifest (`60-manifest.sh`) | P1 | 2 | planned |
-| ISO-11 | apt safety: no upgrade, holds on kernel, bootloader, casper, installer (SC11) | P1 | 2 | planned |
+| ISO-11 | apt safety: no upgrade, holds on kernel, bootloader, casper, installer (SC11) | P1 | 2 | planned (spike: theme build tools upgraded GLib and libxml2, H-P4-1) |
 | ISO-12 | POSIX-only chroot scripts tested in 24.04 and 26.04 roots (SC12) | P1 | 2 | planned |
 
 ## THM Theme stack
 
 | ID | Feature | Pri | Phase | Status |
 |---|---|---|---|---|
-| THM-01 | WhiteSur GTK at tag `2026-09-10`, Light and Dark, default WhiteSur-Dark | P1 | 4 | planned (spike written) |
-| THM-02 | WhiteSur Shell theme where the Shell has its own directory (24.04 on, 26.04 off, SC3) | P1 | 4 | planned |
-| THM-03 | WhiteSur icons (tag `2026-09-10`) as default icons | P1 | 4 | planned |
-| THM-04 | WhiteSur cursors (commit `e190baf…`) as default cursor | P1 | 4 | planned |
-| THM-05 | User Themes from the Ubuntu package (SC4) | P1 | 4 | planned |
-| THM-06 | Blur my Shell `v78` from upstream; enabled on 24.04, disabled on 26.04 until verified (SC4) | P1 | 4 | planned |
-| THM-07 | Ubuntu Dock kept and tuned via `99_` override on `dash-to-dock` schema, `:ubuntu` groups (SC2, G-001) | P1 | 4 | planned |
+| THM-01 | WhiteSur GTK at tag `2026-09-10`, Light and Dark, default WhiteSur-Dark | P1 | 4 | planned (spike: active in the booted 24.04 session) |
+| THM-02 | WhiteSur Shell theme where the Shell has its own directory (24.04 on, 26.04 off, SC3) | P1 | 4 | planned (spike: active on booted 24.04) |
+| THM-03 | WhiteSur icons (tag `2026-09-10`) as default icons | P1 | 4 | planned (spike: active on booted 24.04) |
+| THM-04 | WhiteSur cursors (commit `e190baf…`) as default cursor | P1 | 4 | planned (spike: set in the booted 24.04 session) |
+| THM-05 | User Themes from the Ubuntu package (SC4) | P1 | 4 | planned (spike: ACTIVE on booted 24.04) |
+| THM-06 | Blur my Shell `v78` from upstream; enabled on 24.04, disabled on 26.04 until verified (SC4) | P1 | 4 | planned (spike: State ERROR on booted 24.04, schema fix not verified) |
+| THM-07 | Ubuntu Dock kept and tuned via `99_` override on `dash-to-dock` schema, `:ubuntu` groups (SC2, G-001) | P1 | 4 | planned (spike: dock ACTIVE; no tuning keys written yet) |
 | THM-08 | `enabled-extensions` computed from the root's value plus our UUIDs (G-001) | P1 | 4 | adapt (`theme-defaults.py`) |
 | THM-09 | Theme options page values: opacity, colour, accent, scheme, Nautilus, panel; vendor-named options hidden (H6) | P2 | 4 | planned |
 | THM-10 | GTK4/libadwaita through `/etc/skel` | P2 | 4 | planned |
 | THM-11 | GDM login theme (`tweaks.sh -g`), opt-in, off until verified | P3 | 4 | planned |
 | THM-12 | Flatpak theme access, opt-in | P3 | 4 | planned |
 | THM-13 | Licence files shipped for each theme component | P1 | 4 | planned |
+| THM-14 | Activities icon and wallpaper: a non-vendor, licensed asset; WhiteSur installed with `--shell -i simple` and a rule 10 check (TS-002) | P1 | 4 | planned (spike: three-dot icon on booted 24.04) |
+| THM-15 | Theme build kept out of the target root so build tools upgrade nothing (H-P4-1, SC11) | P1 | 4 | planned |
 
 ## AUD Audio workstation profile (default on)
 
@@ -182,9 +184,9 @@ Status: `planned`, `built` (code exists, not yet verified on a booted ISO), `ada
 | ID | Feature | Pri | Phase | Status |
 |---|---|---|---|---|
 | VER-01 | Output SHA-256 and ISO structure checks | P1 | 11 | planned |
-| VER-02 | QEMU boot test under SeaBIOS and OVMF | P1 | 2 | planned (spike written) |
+| VER-02 | QEMU boot test under SeaBIOS and OVMF | P1 | 2 | planned (spike passed on 24.04, both firmwares, with screenshots) |
 | VER-03 | Install test (autoinstall, U14) and installed-system boot | P1 | 11 | planned |
-| VER-04 | Theme check in the live session | P1 | 4 | planned (spike written) |
+| VER-04 | Theme check in the live session | P1 | 4 | planned (spike: keys and extension state read from the live user's session) |
 | VER-05 | Audio check (rtcqs report, limits, parameters, group) | P2 | 5 | planned |
 | VER-06 | Constrained-machine legacy check | P2 | 5 | planned |
 | VER-07 | `docs/test-report.md` with booted-ISO evidence | P1 | 11 | planned |

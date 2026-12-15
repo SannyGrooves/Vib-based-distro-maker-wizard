@@ -7,7 +7,8 @@ ISO="${ISO:?set ISO to the source Ubuntu Desktop ISO}"
 OUT_ISO="${OUT_ISO:-$WORK/spike-remaster.iso}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=pins.env
-. "$HERE/pins.env"
+# Exported: the timed child shell in step() reads the pins.
+set -a; . "$HERE/pins.env"; set +a
 
 export WORK REPORT ISO OUT_ISO HERE
 case "$WORK" in /mnt/*) echo "WORK must be on the Linux file system, not $WORK" >&2; exit 2 ;; esac
@@ -21,7 +22,7 @@ step() {
   local tf; tf="$(mktemp)"
   log "== $name =="
   # The step's functions must be exported (export -f) so the timed bash child can run them.
-  if /usr/bin/time -v -o "$tf" bash -c '"$@"' _ "$@"; then st=ok; else st="FAILED ($?)"; fi
+  if /usr/bin/time -v -o "$tf" bash -euo pipefail -c '"$@"' _ "$@"; then st=ok; else st="FAILED ($?)"; fi
   local wall rss
   wall="$(sed -n 's/.*Elapsed (wall clock) time.*: //p' "$tf")"
   rss="$(sed -n 's/.*Maximum resident set size (kbytes): //p' "$tf")"

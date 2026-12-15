@@ -75,7 +75,8 @@ Full doc: `docs/phases/phase-00-research.md`. The sections above are from the Vi
 - Remaster spike scripts (not run).
 - `features.md` (16 prefixes) and the `development.md` skeleton.
 - CI check fixes.
-- Repo pushed to `github.com/SannyGrooves/Vib-based-distro-maker-wizard`.
+- Repo committed locally with the remote `github.com/SannyGrooves/Vib-based-distro-maker-wizard`. *(Corrected
+  2026-12-15: the push did not complete; both attempts stopped at the GitHub sign-in, and the remote is still empty.)*
 
 **What is incompatible**
 - Ubuntu enables its extensions via `modes/ubuntu.json`; overrides need `:ubuntu` groups.
@@ -91,3 +92,39 @@ Full doc: `docs/phases/phase-00-research.md`. The sections above are from the Vi
   thresholds.
 - Verify the GPG signature of the ISO checksums (needs an OK to download `SHA256SUMS.gpg`).
 - Owner reply at Checkpoint 1 before Phase 1 starts.
+
+## Phase 0 spike run (merged brief), 2026-12-15
+
+Full doc: `docs/phases/phase-00-research.md` (spike table, errors, open items). Decisions: SC4, SC11, SC14, U2, U3, U6,
+U9, U10, TS-002, E-003.
+
+**Errors**
+- The first run died when the shared WSL VM restarted while another session used the same distro (E-003); later the
+  distro was stopped from outside during the stock control boot (OVMF part not run).
+- Spike bugs fixed on the way: pins not exported to the timed child shell; WhiteSur's installer needs `USER` and `TERM`
+  in a cleared environment; Blur v78's `make install` installs per user; the OVMF serial readout lost its first line.
+- Blur my Shell was **State ERROR** on the booted ISO (no compiled schema in its own folder). Fix written, **not
+  verified** on a booted ISO.
+
+**What is built**
+- A themed 24.04.5.1 remaster, built in WSL2 as root in about 12 minutes, boots under SeaBIOS and OVMF (KVM).
+- Checked in the live user's session on the booted ISO: WhiteSur GTK, icons, cursors and Shell theme are the defaults;
+  User Themes and Ubuntu Dock are active.
+- Measured: peak work dir 21 GiB (60 GiB kept, SC14), squashfs about 2 min, extract plus merge about 3 min, boot to the
+  live session 70–75 s.
+- Spike additions: QEMU screenshots (`screendump.py`), a session readout unit, a purge step, a rule 10 check, a control
+  mode for the stock ISO.
+
+**What is incompatible**
+- WhiteSur's code default Activities icon is a vendor logo and is copied into the theme even when unused (TS-002):
+  installed with `--shell -i simple`.
+- WhiteSur's build tools upgrade GLib and libxml2 in the target (SC11): build the theme outside the target (H-P4-1).
+- WhiteSur installs a `gnome-theme-switcher` app unasked.
+- The live session hides the dock (stock `livecd-rootfs` override), as on the stock ISO.
+
+**What needs to be done**
+- Rerun steps 20–40 on 24.04 when WSL is free and confirm Blur my Shell is ACTIVE (about 10 minutes).
+- Owner: complete the GitHub sign-in or run `git push -u origin main`.
+- The 26.04.1 spike, the unattended install run (U14) and the remaining U9 cases.
+- Then Phase 1 (merged): retire `internal/runner`, adapt preflight (60 GiB, privilege via `wsl -u root`), move the
+  desktop app to `cmd/isobuilder/`, add the engine harness.

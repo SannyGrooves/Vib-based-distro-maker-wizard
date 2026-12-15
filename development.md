@@ -235,6 +235,16 @@ Phase 4. Status: planned. To be written by that phase.
 
 Phase 4. Status: planned. To be written by that phase.
 
+### THM-14 Activities icon and wallpaper: a non-vendor, licensed asset (TS-002)
+
+Phase 4. Status: planned. The Phase 0 spike installs WhiteSur with `--shell -i simple` and fails the theme step if the
+vendor logo's path data appears under `/usr/share/themes`; the product's own asset is chosen in Phase 4.
+
+### THM-15 Theme build kept out of the target root (H-P4-1, SC11)
+
+Phase 4. Status: planned. The spike showed that installing WhiteSur's build tools in the target upgrades GLib and
+libxml2; Phase 4 builds in a throwaway copy and copies only the installed files.
+
 ## AUD Audio workstation profile
 
 ### AUD-01 `@audio` real-time limits in `limits.d`

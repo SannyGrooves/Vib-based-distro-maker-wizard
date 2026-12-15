@@ -73,7 +73,20 @@ Adopted as written in `optimized-prompt.md` section 2. Phase 0 evidence that bea
 - **SC9 (kernel)**: see U4. `linux-realtime` is listed in the public archive (noble-updates 6.8.1-1015.16, resolute 7.0.0-43.43.1;
   S9, 2026-12-13). On 24.04 it is older than the ISO kernel, like `linux-lowlatency`; hidden on both until a booted-ISO check.
 - **SC12**: `pipewire-jack` exists in both (noble-updates 1.0.5-1ubuntu3.3, resolute-updates 1.6.2-1ubuntu1.2; S9, 2026-12-13).
-- **SC14 (disk)**: kept at 60 GiB. Not measured: the spike could not run (E-001).
+- **SC4 (Blur my Shell on 24.04)** checked on a booted ISO, 2026-12-15: installed and in `enabled-extensions`, but
+  `gnome-extensions info` gave **State: ERROR**; the journal says Shell 46 could not open
+  `…/blur-my-shell@aunetx/schemas/gschemas.compiled`. The upstream zip from `make build` carries the schema XML but no
+  compiled file. Fix written in `spikes/20-chroot-theme.sh` (compile that folder in the chroot); **not verified on a
+  booted ISO** (WSL was stopped before the rerun). User Themes and Ubuntu Dock were **ACTIVE** on the same boot.
+- **SC11 (apt safety)**, 2026-12-15: installing WhiteSur's build tools (`libglib2.0-dev-bin`, `libxml2-utils`) also
+  **upgraded** five packages in the target root (`libglib2.0-0t64`, `libglib2.0-bin`, `libglib2.0-data`, `gir1.2-glib-2.0`
+  to 2.80.0-6ubuntu3.10; `libxml2` to 2.9.14+dfsg-1.3ubuntu3.10), because the `-dev-bin` packages need the same version
+  as their library. Purging the build tools afterwards does not undo that. Hypothesis for Phase 4 (H-P4-1): build the
+  theme in a throwaway copy of the root (or on the build host) and copy only the installed files into the target, so the
+  target gets no upgrades it did not ask for. Until then the image manifest lists these upgrades.
+- **SC14 (disk)**: kept at 60 GiB. Measured on 24.04.5.1 (2026-12-15, WSL2, 8 vCPUs): the work directory peaked at
+  **21 GiB** (ISO tree, merged root, live layer, theme sources and the output ISO). 60 GiB leaves room for 26.04's larger
+  layers, the apt cache and a second build.
 
 ---
 
@@ -95,7 +108,7 @@ All read 2026-12-13. "isoprobe" is our own read-only ISO reader (`spikes/isoprob
   **not run** (no QEMU, E-001).
 - Source: S40/S37 behaviour, files read by isoprobe.
 
-### U2. Boot structure — partly confirmed; xorriso reproduction not run
+### U2. Boot structure — confirmed (2026-12-15)
 - El Torito (isoprobe): BIOS entry `boot/grub/i386-pc/eltorito.img` (4 sectors); UEFI entry an embedded image
   (24.04: LBA 3049214, 10160 sectors; 26.04: LBA 3162499, 10296 sectors). MBR: one protective 0xEE entry. GPT: ISO9660
   partition, EFI "Appended2" (4 MiB on 24.04, 5 MiB on 26.04), "Gap1". The ESP is FAT labelled `ESP` and holds `BOOTX64.EFI`,
@@ -104,10 +117,21 @@ All read 2026-12-13. "isoprobe" is our own read-only ISO reader (`spikes/isoprob
   "Ubuntu (safe graphics)" with `nomodeset`) and `boot/grub/loopback.cfg` (same two entries with `iso-scan/filename`).
   The installed system takes `GRUB_CMDLINE_LINUX_DEFAULT` from `/etc/default/grub` and drop-ins in `/etc/default/grub.d/`
   (26.04 ships `kdump-tools.cfg` there).
-- `xorriso -report_el_torito as_mkisofs` / `-report_system_area as_mkisofs` (S27): **not run**, needs Linux (E-001).
+- `xorriso -report_el_torito as_mkisofs` (S27) on 24.04.5.1 gives 20 option lines (`-V`, `--modification-date`,
+  `--grub2-mbr` and `-append_partition 2` as intervals of the source ISO, `-appended_part_as_gpt`, `-c /boot.catalog`,
+  `-b /boot/grub/i386-pc/eltorito.img`, `-e` for the appended ESP). It carries **no `-r`**, so the build adds
+  `-r -iso-level 3` (Rock Ridge for the layer symlink; files over 4 GiB). The rebuilt ISO (6,452,930,560 bytes) booted
+  to the live desktop under **SeaBIOS and OVMF** (QEMU q35, KVM, 4 GiB, 2 vCPUs), 2026-12-15. The source ISO must stay
+  in place while building, because the boot options read the ESP and MBR from it.
 
-### U3. Privilege — not run
-- Needs a Linux environment to test `sudo`, `unshare` and rootless Podman. Blocked by E-001. Default stays `sudo`, asked once.
+### U3. Privilege — partly confirmed (2026-12-15)
+- In the owner's WSL distro the default user's `sudo` needs a password (`sudo -n true`: "interactive authentication is
+  required"); the app must never type it. `wsl.exe -d <distro> -u root` gives root without a password and is how the
+  spike ran. So on the Windows host the WSL2 adapter can run the chroot steps as root through `-u root`; on native Linux
+  the app asks once for `sudo` (or `pkexec`) and says why. `unshare` and rootless Podman are not tested yet.
+- Plain `chroot` with bind mounts of `dev`, `dev/pts`, `proc`, `sys`, `run` and a `policy-rc.d` worked for apt, the
+  WhiteSur installers, Blur's `make build`, `glib-compile-schemas` and a purge (2026-12-15). Inside the chroot the
+  environment is cleared (`env -i`), and installers that read `USER` or `TERM` need them set (see U10).
 
 ### U4. Kernel and installer — confirmed
 - 24.04.5.1: `linux-image-7.0.0-31-generic` and its config are in the **live layer only**; the installed kernel comes from
@@ -140,6 +164,12 @@ All read 2026-12-13. "isoprobe" is our own read-only ISO reader (`spikes/isoprob
   (`disabled-extensions=['ding@rastersoft.com']`, a dock group, a11y).
 - Decision: `65-live-layer.sh` recompiles the schemas in the live layer over the merged root's schema directory (so our
   `99_` override reaches the live session), and the manifest is read from the merged root's `dpkg/status`.
+- **Confirmed on a booted ISO (2026-12-15):** compiled with the target's own `glib-compile-schemas` (chroot into the
+  merged root), the live user's session read `gtk-theme='WhiteSur-Dark'`, `icon-theme='WhiteSur-dark'`,
+  `cursor-theme='WhiteSur-cursors'` and User Themes `name='WhiteSur-Dark'` (gsettings over the user's session bus).
+- The live layer's `livecd-rootfs` override sets `[org.gnome.shell.extensions.dash-to-dock:ubuntu] dock-fixed=false`,
+  `intellihide=false` for an "installer only" session, so the dock hides in the live session. The stock ISO does the same
+  (control boot, SeaBIOS, 2026-12-15). It is live-session behaviour, not ours; the installed system uses the `10_` value.
 
 ### U7. Users and groups — partly confirmed, corrected
 - Installer: subiquity's `users-and-groups` file (S40, `raw.githubusercontent.com/canonical/subiquity/main/users-and-groups`)
@@ -159,11 +189,13 @@ All read 2026-12-13. "isoprobe" is our own read-only ISO reader (`spikes/isoprob
   (the installer). 26.04 live adds `desktop-security-center`, `hwctl`, `prompting-client`.
 - The installer snap and its base stay. Removal of other snaps is only offered after the lean-build phase tests it.
 
-### U9. Legacy baselines — not run
-- Needs QEMU (E-001). Facts read so far: kernel has `EFI_MIXED=y`; `grub-efi-ia32-bin` exists in both releases (S9);
+### U9. Legacy baselines — partly run
+- 2026-12-15: the rebuilt 24.04 ISO boots under SeaBIOS (BIOS) and OVMF (64-bit UEFI) in QEMU with KVM, 4 GiB RAM and
+  2 vCPUs: the live session's marker unit ran after 70–75 s. Not run: 2 GiB RAM, no KVM (software CPU), 32-bit UEFI,
+  older CPU models, and the 26.04 ISO. Facts read so far: kernel has `EFI_MIXED=y`; `grub-efi-ia32-bin` exists in both releases (S9);
   ISO sizes 6.25 GB and 6.48 GB need an 8 GB USB stick or a dual-layer DVD.
 
-### U10. Theme install — partly confirmed
+### U10. Theme install — confirmed in a chroot, with corrections (2026-12-15)
 - GSettings precedence confirmed: glib-compile-schemas man page (Ubuntu noble, libglib2.0-bin 2.80.0-6ubuntu3.10,
   `manpages.ubuntu.com`, read 2026-12-13): vendor override files begin with `nn_` and higher numbers win. So
   `99_isobuilder.gschema.override` beats Ubuntu's `10_` files. Ubuntu's overrides use desktop-specific groups
@@ -174,7 +206,22 @@ All read 2026-12-13. "isoprobe" is our own read-only ISO reader (`spikes/isoprob
   release) and vendor-logo icon values are not exposed.
 - WhiteSur build dependencies exist in both suites (S9): `sassc` 3.6.1+20201027-2 / -2build1, `libglib2.0-dev-bin`
   2.80.0-6ubuntu3.10 / 2.88.0-1ubuntu0.1, `libxml2-utils` 2.9.14+dfsg-1.3ubuntu3.10 / 2.15.2+dfsg-0.1ubuntu0.3.
-- Non-interactive chroot install and `tweaks.sh -g`: **not run** (E-001).
+- Non-interactive chroot install, 24.04.5.1, pinned sources (TS-001), 2026-12-15: **works**, 14 s for all four.
+  Corrections found by running it:
+  - WhiteSur's `libs/lib-core.sh` sets the user from `SUDO_USER`, `logname` or `USER`, then `getent passwd`; with none
+    set it stops with exit 2 and no message. It also runs `setterm` and `clear`, which stop it when `TERM` is unset. The
+    chroot passes `USER=root LOGNAME=root TERM=xterm`.
+  - As root it installs to `/usr/share/themes` (UID check in `lib-core.sh`) and, unasked, also installs a
+    `gnome-theme-switcher` app (`/usr/bin/gnome-theme-switcher`, `/usr/share/applications/org.gnome.GTK4ThemeSwitcher.desktop`).
+    Whether the product keeps it is decided in Phase 4 (it is not in the brief).
+  - With no options it installs `WhiteSur-{Dark,Light}` plus `-solid` and `-hdpi`/`-xhdpi` variants (16 directories).
+    Icons install `WhiteSur`, `WhiteSur-dark`, `WhiteSur-light`; cursors install `WhiteSur-cursors`.
+  - Its code default Activities icon is the vendor logo (see TS-002); the spike passes `--shell -i simple`.
+  - Blur my Shell v78: `make install` runs `gnome-extensions install`, which writes to the calling user's
+    `~/.local/share`, so it is not used; `make build` then unpacking the zip to `/usr/share/gnome-shell/extensions/` is.
+    The extension's own `schemas/` folder must be compiled (SC4).
+  - The build tools are purged afterwards (brief section 7); exactly the 10 packages apt added were removed, nothing else.
+- `tweaks.sh -g` (GDM theme): **not run**.
 
 ### U11. Wine, yabridge, iLok — hypothesis (by design)
 - Evidence in the brief's Appendix B3. Also read: yabridge latest release `5.1.1` = commit
@@ -238,6 +285,27 @@ Fallback if the chroot cannot run in WSL2: build on a native Linux host, or insi
 | Options exposed | opacity, colour, accent, scheme, Nautilus style, libadwaita, panel opacity/height, rounded windows, darker | same, Shell-only options disabled |
 
 Sources: S16, S43, S44 tags/commits/licence APIs; S17 metadata; S9 package search; all 2026-12-13.
+
+## TS-002 Activities icon and Shell background (decided 2026-12-15)
+
+Rule 10 and brief section 7 (the wallpaper and Activities icon must be a non-vendor, licensed asset). Read at the pinned WhiteSur
+GTK commit `99247ec…` on 2026-12-15:
+- `libs/lib-core.sh` line 123 lists `ICON_VARIANTS`; the first value is named after a vendor and line 137 makes it the
+  default (`icon="${ICON_VARIANTS[0]}"`), even though `install.sh --help` says the default is "standard".
+- `libs/lib-install.sh` line 393 copies `activities-<icon>.svg` into every installed Shell theme as
+  `assets/activities.svg`, also when the icon is not shown in the panel. The default file's path data is the vendor's
+  logo. So a WhiteSur install with no options would put that logo in the ISO.
+- The Shell background already defaults to `blank` (`lib-core.sh` line 142), not the vendor-like wallpaper.
+
+Decision: install with `--shell -i simple` (`install.sh` help: `-i, -icon`, under `--shell`). `simple` is WhiteSur's
+own three-dot glyph (GPL-3.0, part of WhiteSur). It turns on icon mode for the Activities button. The spike fails the
+theme step if the logo's path data is found anywhere under `/usr/share/themes`. On the booted ISO the panel showed the
+three-dot icon (screenshots, 2026-12-15). The product's own Activities icon and wallpaper (section 7) are still to be
+chosen and licensed in Phase 4; until then `simple` and Ubuntu's wallpaper are the defaults.
+
+Observation for the owner (not changed): the WhiteSur icon theme draws its own versions of well-known app icons, for
+example a smiling-face file manager icon. These are WhiteSur's GPL-3.0 artwork, not vendor files, and rule 2 requires
+WhiteSur icons; noted in case the redistribution notice (U13) should mention it.
 
 ## G-001 GSettings defaults file (decided 2026-12-13)
 
@@ -370,6 +438,17 @@ Defaults for all users (decided, spike verification open):
 - Re-checked 2026-12-13 after the switch to the merged brief: the same error. Still open; it blocks U2 (xorriso part), U3,
   U9, U10 (chroot part), U14 (run) and the whole Phase 0 spike. Fallback: after a reboot or an elevated
   `Restart-Service WslService` the spike runs in WSL2; a native Linux machine also works (`spikes/run-all.sh`).
+- **Cleared 2026-12-15** by the owner's reboot: `Ubuntu-26.04` starts (kernel 6.18.54.1-microsoft-standard-WSL2,
+  8 vCPUs, 15 GiB RAM, `/dev/kvm` present, 806 GB free on its ext4 disk). The spike then ran (see U3 and the phase doc).
+
+#### E-003 Shared WSL distro (2026-12-15)
+- The first spike run died at 5 % of the second `unsquashfs` when the WSL VM restarted; at the same time another session
+  ("Build Mac Ubuntu ISO", folder `mac-iso-builder`) was extracting an ISO in the same distro and two
+  `wsl.exe --install -d Ubuntu-24.04` processes started (not ours). Later the distro's systemd was powered off from
+  outside during a control boot (the owner stopped WSL); QEMU got SIGHUP from `systemd-shutdown`.
+- Consequence for the app: the WSL2 adapter must expect the distro to stop under it. Every step is restartable
+  (extract removes its output first; the chroot step's EXIT trap unmounts and restores `resolv.conf`, checked after a
+  failed run). Phase 2 records this as an error class with a "WSL stopped while building, start again" message.
 
 #### E-002 Web access
 - Plain `curl` fetches of web pages were blocked by the session's permission classifier; sources were read with the in-app browser instead.
@@ -384,3 +463,5 @@ Defaults for all users (decided, spike verification open):
 - S40: `git.launchpad.net/ubuntu/+source/casper` answered 403 to the in-app browser; casper's scripts were read from each ISO's
   `casper/initrd` instead.
 - S20: `docs.gtk.org/gio/glib-compile-schemas.html` returned 404; the Ubuntu man page was used (U10).
+- S17: Blur my Shell's Makefile at the pinned `v78` (`66c7e7a…`, read 2026-12-15) has no `PREFIX`; `install` uses
+  `gnome-extensions install`. An earlier note that assumed a `PREFIX`-based install is replaced by U10.
